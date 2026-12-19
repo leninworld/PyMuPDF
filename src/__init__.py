@@ -11341,41 +11341,6 @@ class Page:
                   0 - remove text
                   1 - ignore text
         """
-
-        def center_rect(annot_rect, new_text, font, fsize):
-            """Calculate minimal sub-rectangle for the overlay text.
-
-            Notes:
-                Because 'insert_textbox' supports no vertical text centering,
-                we calculate an approximate number of lines here and return a
-                sub-rect with smaller height, which should still be sufficient.
-            Args:
-                annot_rect: the annotation rectangle
-                new_text: the text to insert.
-                font: the fontname. Must be one of the CJK or Base-14 set, else
-                    the rectangle is returned unchanged.
-                fsize: the fontsize
-            Returns:
-                A rectangle to use instead of the annot rectangle.
-            """
-            if not new_text or annot_rect.width <= EPSILON:
-                return annot_rect
-            try:
-                text_width = get_text_length(new_text, font, fsize)
-            except (ValueError, mupdf.FzErrorBase):  # unsupported font
-                if g_exceptions_verbose:
-                    exception_info()
-                return annot_rect
-            line_height = fsize * 1.2
-            limit = annot_rect.width
-            h = math.ceil(text_width / limit) * line_height  # estimate rect height
-            if h >= annot_rect.height:
-                return annot_rect
-            r = annot_rect
-            y = (annot_rect.tl.y + annot_rect.bl.y - h) * 0.5
-            r.y0 = y
-            return r
-
         CheckParent(page)
         doc = page.parent
         if doc.is_encrypted or doc.is_closed:
@@ -11407,25 +11372,20 @@ class Page:
                 shape.finish(fill=fill, color=fill)
             if "text" in redact.keys():  # if we also have text
                 new_text = redact["text"]
-                align = redact.get("align", 0)
+                align = redact.get("align", 0)  # left alignment by default
                 fname = redact["fontname"]
                 fsize = redact["fontsize"]
                 color = redact["text_color"]
-                # try finding vertical centered sub-rect
-                trect = center_rect(annot_rect, new_text, fname, fsize)
-
-                rc = -1
-                while rc < 0 and fsize >= 4:  # while not enough room
-                    # (re-) try insertion
-                    rc = shape.insert_textbox(
-                        trect,
-                        new_text,
-                        fontname=fname,
-                        fontsize=fsize,
-                        color=color,
-                        align=align,
-                    )
-                    fsize -= 0.5  # reduce font if unsuccessful
+                rc = shape.insert_textbox(
+                    annot_rect,
+                    new_text,
+                    fontname=fname,
+                    fontsize=fsize,
+                    color=color,
+                    align=align,
+                    valign=2,  # always center vertically
+                    min_fontsize=1,  # make sure we succeed
+                )
         shape.commit()  # append new contents object
         return True
 
