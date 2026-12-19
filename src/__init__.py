@@ -11370,14 +11370,14 @@ class Page:
             if fill:
                 shape.draw_rect(annot_rect)  # colorize the rect background
                 shape.finish(fill=fill, color=fill)
-            if "text" in redact.keys():  # if we also have text
-                new_text = redact["text"]
+            new_text = redact.get("text", "")
+            if new_text:  # if we also have text
                 align = redact.get("align", 0)  # left alignment by default
                 fname = redact["fontname"]
                 fsize = redact["fontsize"]
                 color = redact["text_color"]
                 rc = shape.insert_textbox(
-                    annot_rect,
+                    page.rect & annot_rect,
                     new_text,
                     fontname=fname,
                     fontsize=fsize,
@@ -16329,7 +16329,7 @@ class Shape:
         Returns:
             unused or deficit rectangle area (float)
         """
-        if min_fontsize is not None:
+        if min_fontsize and fontsize:
             if not 0 < min_fontsize <= fontsize:
                 raise ValueError(
                     "min_fontsize must be positive and <= fontsize"
